@@ -1,0 +1,100 @@
+classDiagram
+    direction TB
+
+    class SnakeAndLaddersGame {
+        -Board board
+        -Dice dice
+        -List~Player~ players
+        -Map positions
+        -List~Move~ moveHistory
+        -int currentPlayerIndex
+        -GameStatus status
+        -Player winner
+        +playTurn(String playerId) Move
+        +getCurrentPlayer() Player
+        +getPosition(String playerId) int
+        +getPositions() Map
+        +getPlayers() List~Player~
+        +getMoveHistory() List~Move~
+        +getStatus() GameStatus
+        +getWinner() Optional~Player~
+    }
+
+    class Board {
+        -int size
+        -Map jumps
+        +getSize() int
+        +getJumpAt(int position) Optional~Jump~
+    }
+
+    class Player {
+        -String id
+        -String name
+        +getId() String
+        +getName() String
+    }
+
+    class Jump {
+        -int start
+        -int end
+        +getStart() int
+        +getEnd() int
+        +getType() JumpType
+    }
+
+    class Dice {
+        <<interface>>
+        +roll() int
+        +getSides() int
+    }
+
+    class StandardDice {
+        -int sides
+        +roll() int
+        +getSides() int
+    }
+
+    class Move {
+        -Player player
+        -int fromPosition
+        -int diceValue
+        -int toPosition
+        -Jump jump
+        -boolean overshoot
+        +getPlayer() Player
+        +getFromPosition() int
+        +getDiceValue() int
+        +getToPosition() int
+        +getJump() Optional~Jump~
+        +isOvershoot() boolean
+    }
+
+    class GameStatus {
+        <<enumeration>>
+        IN_PROGRESS
+        WON
+    }
+
+    class JumpType {
+        <<enumeration>>
+        SNAKE
+        LADDER
+    }
+
+    class Main {
+        +main(String[] args) void$
+    }
+
+    Main ..> SnakeAndLaddersGame : creates and runs
+    SnakeAndLaddersGame --> "1" Board : board
+    SnakeAndLaddersGame --> "1" Dice : dice
+    SnakeAndLaddersGame --> "2..*" Player : participants
+    SnakeAndLaddersGame --> "0..1" Player : winner
+    SnakeAndLaddersGame "1" *-- "0..*" Move : moveHistory
+    SnakeAndLaddersGame --> GameStatus : status
+    Dice <|.. StandardDice
+    Board --> "0..*" Jump : indexed by start
+    Move --> "1" Player : player
+    Move --> "0..1" Jump : applied jump
+    Jump ..> JumpType : derives type
+
