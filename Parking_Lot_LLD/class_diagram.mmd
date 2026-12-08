@@ -1,0 +1,121 @@
+classDiagram
+    direction TB
+
+    class ParkingLot {
+        -String id
+        -List~ParkingLevel~ levels
+        -Map~String,ParkingSpot~ spotsById
+        -Map~String,Gate~ gatesById
+        +getAllSpots() List~ParkingSpot~
+        +getSpot(String spotId) ParkingSpot
+        +requireGate(String id, GateType type) Gate
+    }
+
+    class ParkingLevel {
+        -int number
+        -List~ParkingSpot~ spots
+        +getSpots() List~ParkingSpot~
+    }
+
+    class ParkingSpot {
+        -String id
+        -int levelNumber
+        -SpotType type
+        -AtomicReference~String~ occupyingTicketId
+        +canFit(VehicleType type) boolean
+        +isAvailable() boolean
+        ~tryReserve(String ticketId) boolean
+        ~release(String ticketId) boolean
+    }
+
+    class Vehicle {
+        -String licensePlate
+        -VehicleType type
+    }
+
+    class Gate {
+        -String id
+        -GateType type
+        -int levelNumber
+    }
+
+    class ParkingTicket {
+        -String id
+        -Vehicle vehicle
+        -String spotId
+        -int levelNumber
+        -String entryGateId
+        -Instant entryTime
+        -TicketStatus status
+        -Receipt receipt
+    }
+
+    class ParkingLotService {
+        -ParkingLot lot
+        -SpotAllocationStrategy allocationStrategy
+        -PricingStrategy pricingStrategy
+        -PaymentGateway paymentGateway
+        -TicketRepository ticketRepository
+        -Clock clock
+        -ConcurrentHashMap activeTicketByPlate
+        +enter(Vehicle vehicle, String entryGateId) ParkingTicket
+        +exit(String ticketId, String exitGateId) Receipt
+    }
+
+    class Receipt {
+        -String id
+        -String ticketId
+        -String exitGateId
+        -Instant exitTime
+        -long amountInPaise
+        -String transactionId
+    }
+
+    class SpotAllocationStrategy {
+        <<interface>>
+        +orderCandidates(Vehicle vehicle, Gate gate, List spots) List
+    }
+    class FirstAvailableSpotStrategy
+    class NearestEntrySpotStrategy
+    class RandomSpotStrategy
+
+    class PricingStrategy {
+        <<interface>>
+        +calculateFee(ParkingTicket ticket, Instant exitTime) long
+    }
+    class FixedPricingStrategy
+    class HourlyPricingStrategy
+
+    class TicketRepository {
+        <<interface>>
+        +save(ParkingTicket ticket) void
+        +findById(String ticketId) ParkingTicket
+    }
+    class InMemoryTicketRepository
+
+    class PaymentGateway {
+        <<interface>>
+        +charge(String idempotencyKey, long amountInPaise) PaymentResult
+    }
+    class InMemoryPaymentGateway
+
+    ParkingLot "1" *-- "1..*" ParkingLevel : levels
+    ParkingLevel "1" *-- "0..*" ParkingSpot : spots
+    ParkingLot "1" o-- "2..*" Gate : gates
+    ParkingTicket --> "1" Vehicle : parked vehicle
+    ParkingTicket ..> ParkingSpot : references spot ID
+    ParkingLotService --> "1" ParkingLot : manages
+    ParkingLotService --> TicketRepository : stores tickets
+    ParkingLotService --> PricingStrategy : calculates fee
+    ParkingLotService --> SpotAllocationStrategy : selects candidates
+    ParkingLotService --> PaymentGateway : charges
+    ParkingLotService ..> ParkingTicket : issues and closes
+    ParkingLotService ..> Receipt : issues
+    ParkingTicket --> "0..1" Receipt : closing receipt
+    SpotAllocationStrategy <|.. FirstAvailableSpotStrategy
+    SpotAllocationStrategy <|.. NearestEntrySpotStrategy
+    SpotAllocationStrategy <|.. RandomSpotStrategy
+    PricingStrategy <|.. FixedPricingStrategy
+    PricingStrategy <|.. HourlyPricingStrategy
+    TicketRepository <|.. InMemoryTicketRepository
+    PaymentGateway <|.. InMemoryPaymentGateway
